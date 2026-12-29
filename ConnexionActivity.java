@@ -87,6 +87,16 @@ public class ConnexionActivity extends Activity {
         } catch (Exception x) { return def; }
     }
 
+    /** Vérifie le mot de passe, enregistre le jeton de session et renvoie l'identifiant du membre (null si refusé). */
+    String ouvrirSession(String pw) throws Exception {
+        String r = Api.call("POST", "/rest/v1/rpc/ouvrir_session",
+                new JSONObject().put("p_email", email).put("p_mdp", pw).toString(), null).trim();
+        if (r.isEmpty() || r.equals("null")) return null;
+        JSONObject o = new JSONObject(r);
+        U.setJeton(this, o.getString("jeton"));
+        return o.getString("id");
+    }
+
     void entrer(String id) {
         U.setId(this, id);
         startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -133,11 +143,9 @@ public class ConnexionActivity extends Activity {
                 }
                 // 2) Compte membre : e-mail + mot de passe
                 try {
-                    String r = Api.call("POST", "/rest/v1/rpc/connexion_mdp",
-                            new JSONObject().put("p_email", email).put("p_mdp", pw).toString(), null).trim();
-                    if (r.isEmpty() || r.equals("null"))
+                    final String id = ouvrirSession(pw);
+                    if (id == null)
                         throw new IOException("{\"erreur\":\"E-mail ou mot de passe incorrect.\"}");
-                    final String id = r.replace("\"", "");
                     runOnUiThread(() -> ok.succes(() -> entrer(id)));
                 } catch (Exception e) {
                     U.erreur(this, msg(e, "Erreur réseau."));
@@ -238,8 +246,8 @@ public class ConnexionActivity extends Activity {
                         runOnUiThread(this::etapeCode);
                         return;
                     }
-                    String id = Api.call("POST", "/rest/v1/rpc/connexion_mdp",
-                            new JSONObject().put("p_email", email).put("p_mdp", pw).toString(), null).trim().replace("\"", "");
+                    final String id = ouvrirSession(pw);
+                    if (id == null) throw new IOException("{\"erreur\":\"Reconnecte-toi avec ton nouveau mot de passe.\"}");
                     runOnUiThread(() -> ok.succes(() -> entrer(id)));
                 } catch (Exception e) {
                     U.erreur(this, msg(e, "Erreur réseau."));

@@ -12,7 +12,7 @@ public class InscriptionActivity extends Activity {
     EditText nom, prenom, email, mdp, mdp2, wa, age, profession, desc;
     Spinner taille;
     static final int TAILLE_MIN = 100, TAILLE_MAX = 230, TAILLE_PAS = 1; // en cm
-    Spinner pays, sexe, cherche;
+    Spinner pays, sexe, cherche, relation, zonePays;
     ImageView img;
     String photo;
     ArrayList<String[]> L = new ArrayList<>();
@@ -88,6 +88,18 @@ public class InscriptionActivity extends Activity {
         U.add(l, sexe);
         U.add(l, cherche);
 
+        relation = new Spinner(this);
+        relation.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
+                new String[]{"Relation sérieuse", "Deuxième épouse (polygamie)", "Relation sans engagement (sexuelle)"}));
+        zonePays = new Spinner(this);
+        zonePays.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
+                new String[]{"Dans mon pays seulement", "Peu importe le pays"}));
+        U.champ(relation); U.champ(zonePays);
+        l.addView(U.tv(this, "Type de relation recherché", 14, true));
+        U.add(l, relation);
+        l.addView(U.tv(this, "Où chercher ?", 14, true));
+        U.add(l, zonePays);
+
         age = U.et(this, "Âge (18 ans minimum)");
         age.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
         age.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(2)});
@@ -153,6 +165,8 @@ public class InscriptionActivity extends Activity {
             o.put("whatsapp", num);
             o.put("sexe", sexe.getSelectedItemPosition() == 0 ? "homme" : "femme");
             o.put("cherche", cherche.getSelectedItemPosition() == 0 ? "homme" : "femme");
+            o.put("type_relation", new String[]{"serieuse", "deuxieme_epouse", "sans_engagement"}[relation.getSelectedItemPosition()]);
+            o.put("tous_pays", zonePays.getSelectedItemPosition() == 1);
             o.put("photo_url", photo);
             o.put("mdp", mdp.getText().toString());
             o.put("age", a);
@@ -165,8 +179,22 @@ public class InscriptionActivity extends Activity {
             try {
                 new JSONArray(Api.post("/rest/v1/membres?select=id", o.toString()));
                 final String mail = o.optString("email");
+                // Connexion automatique ; en cas d'échec, l'écran de connexion prend le relais
+                String sid = null, jeton = null;
+                try {
+                    JSONObject s = new JSONObject(Api.call("POST", "/rest/v1/rpc/ouvrir_session",
+                            new JSONObject().put("p_email", mail).put("p_mdp", o.optString("mdp")).toString(), null));
+                    sid = s.getString("id");
+                    jeton = s.getString("jeton");
+                } catch (Exception ignore) { }
+                final String id = sid, j = jeton;
                 runOnUiThread(() -> ok.succes(() -> {
-                    startActivity(new Intent(this, ConnexionActivity.class).putExtra("email", mail).putExtra("nouveau", true));
+                    if (id != null && j != null) {
+                        U.setJeton(this, j);
+                        U.setId(this, id);
+                        startActivity(new Intent(this, MainActivity.class).putExtra("auto", true)
+                                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK | Intent.FLAG_ACTIVITY_NEW_TASK));
+                    } else startActivity(new Intent(this, ConnexionActivity.class).putExtra("email", mail).putExtra("nouveau", true));
                     finish();
                 }));
             } catch (Exception e) {

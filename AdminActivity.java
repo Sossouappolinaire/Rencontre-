@@ -65,36 +65,37 @@ public class AdminActivity extends Activity {
 
     void tableau() {
         root.removeAllViews();
-        root.addView(U.tv(this, "Panneau administrateur", 20, true));
-        U.add(root, U.accueil(this));
-        U.add(root, U.retour(this));
-        LinearLayout bar = new LinearLayout(this);
-        Button b2 = U.btn(this, "Validations"), b3 = U.btn(this, "Discussions"),
-                b4 = U.btn(this, "En ligne"), b5 = U.btn(this, "Canal Telegram"), b6 = U.btn(this, "Membres"), b7 = U.btn(this, "Version"), b8 = U.btn(this, "Clé API");
-        for (Button x : new Button[]{b2, b6, b4, b3, b8, b5, b7}) { x.setTextSize(12); bar.addView(x, new LinearLayout.LayoutParams(-2, -2)); }
-        HorizontalScrollView hs = new HorizontalScrollView(this);
-        hs.addView(bar);
-        root.addView(hs);
         ScrollView sv = new ScrollView(this);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout tete = U.bandeau(this, "Bonjour, Administrateur 👋", "Panneau de gestion Kouamé rencontre");
+        tete.setPadding(U.dp(this, 10), U.dp(this, 16), U.dp(this, 10), U.dp(this, 10));
+        tete.addView(U.tuiles(this, new String[]{"✅", "👥", "🟢", "💬"},
+                new String[]{"Validations", "Membres", "En ligne", "Discussions"},
+                new Runnable[]{this::validations, this::membres, this::enLigne, this::discussions}));
+        tete.addView(U.tuiles(this, new String[]{"⬆", "📣", "🔑", "🏠"},
+                new String[]{"Version", "Telegram", "Clé API", "Accueil"},
+                new Runnable[]{this::version, this::telegram, this::cleApi, () -> {
+                    startActivity(new Intent(this, MainActivity.class)
+                            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK));
+                    finish();
+                }}));
+        page.addView(tete);
         zone = new LinearLayout(this);
         zone.setOrientation(LinearLayout.VERTICAL);
-        sv.addView(zone);
+        zone.setPadding(U.dp(this, 3), 0, U.dp(this, 3), U.dp(this, 16));
+        page.addView(zone);
+        sv.addView(page);
         root.addView(sv);
-        b2.setOnClickListener(v -> validations());
-        b3.setOnClickListener(v -> discussions());
-        b4.setOnClickListener(v -> enLigne());
-        b5.setOnClickListener(v -> telegram());
-        b6.setOnClickListener(v -> membres());
-        b7.setOnClickListener(v -> version());
-        b8.setOnClickListener(v -> cleApi());
         validations();
     }
 
     View carte(Bitmap photo, String titre, String sous, String[] noms, Runnable[] actions) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(U.fond(0xFFFFF2F5, U.dp(this, 14)));
-        int p = U.dp(this, 10);
+        c.setBackground(U.fond(0xFFFFFFFF, U.dp(this, 18)));
+        c.setElevation(U.dp(this, 3));
+        int p = U.dp(this, 12);
         c.setPadding(p, p, p, p);
         LinearLayout h = new LinearLayout(this);
         h.setGravity(Gravity.CENTER_VERTICAL);
@@ -102,6 +103,12 @@ public class AdminActivity extends Activity {
             ImageView iv = new ImageView(this);
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
             iv.setImageBitmap(photo);
+            iv.setOnClickListener(v -> { // photo en grand
+                ImageView grand = new ImageView(this);
+                grand.setAdjustViewBounds(true);
+                grand.setImageBitmap(photo);
+                new android.app.AlertDialog.Builder(this).setView(grand).setPositiveButton("Fermer", null).show();
+            });
             h.addView(iv, new LinearLayout.LayoutParams(U.dp(this, 64), U.dp(this, 64)));
         }
         LinearLayout t = new LinearLayout(this);
@@ -117,8 +124,10 @@ public class AdminActivity extends Activity {
             x.setTextSize(12);
             Runnable a = actions[i];
             x.setOnClickListener(v -> a.run());
-            bt.addView(x, new LinearLayout.LayoutParams(0, -2, 1));
+            if (noms.length > 2) bt.addView(x, new LinearLayout.LayoutParams(-1, -2));
+            else bt.addView(x, new LinearLayout.LayoutParams(0, -2, 1));
         }
+        if (noms.length > 2) bt.setOrientation(LinearLayout.VERTICAL);
         c.addView(bt);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(0, 0, 0, U.dp(this, 8));
@@ -141,29 +150,44 @@ public class AdminActivity extends Activity {
                 JSONArray videos = new JSONArray(Api.call("POST", "/rest/v1/rpc/admin_videos", creds().toString(), null));
                 runOnUiThread(() -> {
                     zone.removeAllViews();
-                    zone.addView(U.tv(this, "\nComptes à valider (code envoyé par WhatsApp) : " + codes.length(), 16, true));
+                    zone.addView(U.tv(this, "\nComptes à confirmer : " + codes.length(), 16, true));
                     if (codes.length() == 0) zone.addView(U.tv(this, "Aucun compte en attente.", 14, false));
+                    java.util.HashSet<String> attente = new java.util.HashSet<>();
                     for (int i = 0; i < codes.length(); i++) {
                         JSONObject o = codes.optJSONObject(i);
                         String id = o.optString("id"), nom = o.optString("prenom") + " " + o.optString("nom");
+                        attente.add(id);
                         boolean envoye = o.optString("statut").equals("code_envoye");
-                        zone.addView(carte(U.b64(o.optString("photo_url")), nom,
-                                o.optString("pays") + " · " + o.optString("sexe")
-                                        + (envoye ? "\n💬 code envoyé, en attente de saisie" : "\n⏳ à valider"),
-                                new String[]{envoye ? "↻ Renvoyer le code" : "✔ Valider", "✖ Refuser"},
-                                new Runnable[]{() -> envoyerCode(id), () -> refuser(id, nom)}));
+                        boolean video = o.optBoolean("video_ok"), dispo = o.optBoolean("video_dispo");
+                        String type = o.optString("type_relation");
+                        String infos = o.optInt("age") + " ans · " + o.optInt("taille_cm") + " cm · " + o.optString("profession")
+                                + "\n" + o.optString("pays") + " · " + o.optString("sexe") + " cherche " + o.optString("cherche")
+                                + "\n" + (type.equals("deuxieme_epouse") ? "Deuxième épouse" : type.equals("sans_engagement") ? "Sans engagement" : "Relation sérieuse")
+                                + (o.optBoolean("tous_pays") ? " · tous pays" : " · son pays")
+                                + "\nWhatsApp : +" + o.optString("whatsapp") + "\n" + o.optString("email")
+                                + "\n« " + o.optString("description") + " »"
+                                + (!video ? "\n⏳ vidéo pas encore envoyée"
+                                : dispo ? "\n🎥 vidéo reçue" : "\n🎥 vidéo déjà enregistrée sur ton téléphone")
+                                + (envoye ? "\n💬 code envoyé, en attente de saisie" : "");
+                        java.util.ArrayList<String> noms = new java.util.ArrayList<>();
+                        java.util.ArrayList<Runnable> acts = new java.util.ArrayList<>();
+                        if (dispo) { noms.add("▶ Voir la vidéo"); acts.add(() -> lireVideo(id, nom)); }
+                        if (video) { noms.add(envoye ? "📨 Renvoyer le code" : "📨 Envoyer le code de confirmation"); acts.add(() -> envoyerCode(id)); }
+                        noms.add("✖ Refuser");
+                        acts.add(() -> refuser(id, nom));
+                        zone.addView(carte(U.b64(o.optString("photo_url")), nom, infos,
+                                noms.toArray(new String[0]), acts.toArray(new Runnable[0])));
                     }
-                    zone.addView(U.tv(this, "\nVidéos reçues : " + videos.length(), 16, true));
-                    zone.addView(U.tv(this, "Quand tu ouvres une vidéo, elle est enregistrée sur ton téléphone puis supprimée automatiquement du serveur.", 12, false));
-                    if (videos.length() == 0) zone.addView(U.tv(this, "Aucune vidéo en attente.", 14, false));
                     for (int i = 0; i < videos.length(); i++) {
                         JSONObject o = videos.optJSONObject(i);
                         String id = o.optString("id"), nom = o.optString("prenom") + " " + o.optString("nom");
+                        if (attente.contains(id)) continue;
                         zone.addView(carte(U.b64(o.optString("photo_url")), nom,
-                                o.optString("pays") + " · " + o.optString("sexe"),
+                                o.optString("pays") + " · " + o.optString("sexe") + "\nNouvelle vidéo",
                                 new String[]{"▶ Voir la vidéo"},
                                 new Runnable[]{() -> lireVideo(id, nom)}));
                     }
+                    zone.addView(U.tv(this, "Quand tu ouvres une vidéo, elle est enregistrée sur ton téléphone puis supprimée du serveur.", 12, false));
                 });
             } catch (Exception e) { U.erreur(this, "Erreur : " + U.msg(e, "réseau.")); }
         });
@@ -231,15 +255,22 @@ public class AdminActivity extends Activity {
         return Uri.fromFile(f);
     }
 
-    /** Génère le code côté serveur puis l'envoie sur le WhatsApp du membre. */
+    /** Génère le code côté serveur puis ouvre WhatsApp : l'administrateur envoie lui-même le message. */
     void envoyerCode(String id) {
         Api.bg(() -> {
             try {
-                JSONObject q = new JSONObject().put("action", "activation").put("id", id)
+                JSONObject q = new JSONObject().put("action", "activation").put("id", id).put("manuel", true)
                         .put("aid", getIntent().getStringExtra("aid")).put("amdp", getIntent().getStringExtra("amdp"));
                 JSONObject r = new JSONObject(Api.call("POST", "/functions/v1/envoyer-connexion", q.toString(), null));
                 validations();
-                U.dialogue(this, "Code envoyé ✅", "Le code d'activation a été envoyé sur WhatsApp au " + r.optString("whatsapp"));
+                String num = r.optString("whatsapp").replaceAll("[^0-9]", "");
+                String msg = r.optString("message");
+                if (num.isEmpty() || msg.isEmpty()) { U.erreur(this, "Numéro ou message introuvable."); return; }
+                Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(msg));
+                runOnUiThread(() -> {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); }
+                    catch (Exception e) { U.erreur(this, "WhatsApp indisponible."); }
+                });
             } catch (Exception e) { U.erreur(this, "Erreur : " + U.msg(e, "réseau.")); }
         });
     }
@@ -304,18 +335,32 @@ public class AdminActivity extends Activity {
     void discussions() {
         Api.bg(() -> {
             try {
+                String j = Api.call("POST", "/rest/v1/rpc/admin_ouvrir_session", creds().toString(), null).trim();
+                Api.jetonAdmin = j.equals("null") ? null : j.replace("\"", "");
                 JSONArray a = new JSONArray(Api.get("/rest/v1/conversations?order=cree_le.desc&select=id,cree_le,statut,accord_a,accord_b,a:membres!membre_a(prenom),b:membres!membre_b(prenom)"));
                 afficher(a, "Aucune discussion.", o -> {
                     String nA = o.optJSONObject("a").optString("prenom"), nB = o.optJSONObject("b").optString("prenom");
-                    String st = o.optString("statut").equals("accord") ? "✅ D'accord : couple formé"
+                    String st = o.optString("statut").equals("accord") ? "💑 Couple confirmé"
+                            : o.optString("statut").equals("attente") ? "⏳ Les deux sont d'accord : à confirmer"
                             : o.optString("statut").equals("rejetee") ? "❌ Rejetée" : "💬 En cours";
                     String cid = o.optString("id");
                     return carte(null, nA + " ↔ " + nB, "Créée le " + U.heure(o.optString("cree_le")) + "\n" + st,
-                            new String[]{"Ouvrir la discussion"},
-                            new Runnable[]{() -> startActivity(new Intent(this, ChatActivity.class)
+                            o.optString("statut").equals("attente") ? new String[]{"Ouvrir la discussion", "Confirmer le couple", "Refuser"} : new String[]{"Ouvrir la discussion"},
+                            o.optString("statut").equals("attente") ? new Runnable[]{() -> startActivity(new Intent(this, ChatActivity.class)
+                                    .putExtra("cid", cid).putExtra("titre", nA + " ↔ " + nB).putExtra("ro", true)), () -> confirmerCouple(cid, true), () -> confirmerCouple(cid, false)}
+                            : new Runnable[]{() -> startActivity(new Intent(this, ChatActivity.class)
                                     .putExtra("cid", cid).putExtra("titre", nA + " ↔ " + nB).putExtra("ro", true))});
                 });
             } catch (Exception e) { U.erreur(this, "Erreur réseau. Vérifie ta connexion puis réessaie."); }
+        });
+    }
+
+    void confirmerCouple(String cid, boolean oui) {
+        Api.bg(() -> {
+            try {
+                if (Api.call("POST", "/rest/v1/rpc/admin_confirmer_couple", creds().put("p_id", cid).put("p_oui", oui).toString(), null).trim().equals("true")) { U.toast(this, oui ? "Couple confirmé." : "Couple refusé."); runOnUiThread(this::discussions); }
+                else U.erreur(this, "Impossible : l'un des deux est peut-être déjà en couple.");
+            } catch (Exception e) { U.erreur(this, "Erreur réseau."); }
         });
     }
 
@@ -360,15 +405,21 @@ public class AdminActivity extends Activity {
                 runOnUiThread(() -> {
                     zone.removeAllViews();
                     zone.addView(U.tv(this, "\n👥 " + a.length() + " membre(s) inscrit(s)  ·  🟢 " + n + " en ligne\n", 16, true));
+                    String groupe = "";
                     for (int i = 0; i < a.length(); i++) {
                         JSONObject o = a.optJSONObject(i);
+                        String g = (o.optString("cherche").equals("homme") ? "Cherchent un homme" : "Cherchent une femme")
+                                + " · " + o.optString("pays");
+                        if (!g.equals(groupe)) { groupe = g; zone.addView(U.tv(this, "\n" + g, 15, true)); }
+                        String type = o.optString("type_relation").equals("deuxieme_epouse") ? "Deuxième épouse"
+                                : o.optString("type_relation").equals("sans_engagement") ? "Sans engagement" : "Relation sérieuse";
                         String id = o.optString("id"), st = o.optString("statut"), nom = o.optString("prenom") + " " + o.optString("nom");
                         String drap = o.optString("pays_code").length() == 2 ? U.drapeau(o.optString("pays_code")) + " " : "";
                         java.util.ArrayList<String> noms = new java.util.ArrayList<>();
                         java.util.ArrayList<Runnable> acts = new java.util.ArrayList<>();
                         if (st.equals("demande_code") || st.equals("code_envoye")) {
-                            noms.add(st.equals("code_envoye") ? "↻ Code" : "✔ Valider");
-                            acts.add(() -> envoyerCode(id));
+                            noms.add("📋 Vérifier");
+                            acts.add(this::validations);
                         }
                         noms.add("💬");
                         acts.add(() -> Api.bg(() -> whatsappMembre(id, "Bonjour %s 👋, c'est l'équipe Kouamé rencontre.")));
@@ -387,7 +438,8 @@ public class AdminActivity extends Activity {
                                 .setPositiveButton("Supprimer", (d, w) -> Api.bg(() -> traiter("admin_supprimer", id, "Compte supprimé.")))
                                 .setNegativeButton("Annuler", null).show());
                         zone.addView(carte(null, (o.optBoolean("en_ligne") ? "🟢 " : "⚪ ") + nom,
-                                drap + o.optString("pays") + " · " + o.optString("sexe") + "\n" + libelleStatut(st),
+                                drap + o.optString("pays") + " · " + o.optString("sexe") + "\n" + type
+                                        + (o.optBoolean("tous_pays") ? " · tous pays" : "") + "\n" + libelleStatut(st),
                                 noms.toArray(new String[0]), acts.toArray(new Runnable[0])));
                     }
                 });

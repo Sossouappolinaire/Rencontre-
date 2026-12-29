@@ -7,10 +7,15 @@ public class Api {
     static final OkHttpClient C = new OkHttpClient();
     static final MediaType J = MediaType.parse("application/json");
 
+    /** Jetons de session (membre et administrateur), exigés par le serveur pour les discussions. */
+    static volatile String jeton, jetonAdmin;
+
     static String call(String m, String path, String json, String prefer) throws IOException {
         Request.Builder b = new Request.Builder().url(Config.URL + path)
                 .header("apikey", Config.KEY).header("Authorization", "Bearer " + Config.KEY);
         if (prefer != null) b.header("Prefer", prefer);
+        if (jeton != null) b.header("x-session", jeton);
+        if (jetonAdmin != null) b.header("x-admin", jetonAdmin);
         if (m.equals("GET")) b.get();
         else b.method(m, RequestBody.create(json == null ? "" : json, J));
         try (Response r = C.newCall(b.build()).execute()) {

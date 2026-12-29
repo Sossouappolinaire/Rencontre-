@@ -10,6 +10,7 @@ public class MainActivity extends Activity {
     LinearLayout root;
     U.PBtn rafr;
     OtpView otp;
+    boolean animation;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -33,13 +34,21 @@ public class MainActivity extends Activity {
             finish();
             return;
         }
+        if (animation) return;
+        if (getIntent().getBooleanExtra("auto", false)) {
+            getIntent().removeExtra("auto");
+            activationAutomatique();
+            return;
+        }
         Api.bg(() -> {
             try {
-                JSONArray a = new JSONArray(Api.get("/rest/v1/membres?id=eq." + id + "&select=statut,video_ok"));
+                JSONArray a = new JSONArray(Api.get("/rest/v1/membres?id=eq." + id
+                        + "&select=statut,video_ok,prenom,pays,age,taille_cm,profession,description,sexe,cherche,type_relation,tous_pays"));
                 if (a.length() == 0) { U.setId(this, null); runOnUiThread(this::charger); return; }
-                String s = a.getJSONObject(0).getString("statut");
-                boolean vo = a.getJSONObject(0).optBoolean("video_ok");
-                runOnUiThread(() -> ecran(s, vo));
+                JSONObject moi = a.getJSONObject(0);
+                moi.put("photo_url", new JSONObject(Api.call("POST", "/rest/v1/rpc/photos",
+                        new JSONObject().put("p_ids", new JSONArray().put(id)).toString(), null)).optString(id));
+                runOnUiThread(() -> ecran(moi));
             } catch (Exception e) {
                 U.erreur(this, "Erreur réseau : " + U.msg(e, "vérifie ta connexion puis réessaie."));
                 runOnUiThread(() -> {
@@ -55,49 +64,70 @@ public class MainActivity extends Activity {
         });
     }
 
-    void ecran(String s, boolean videoOk) {
+    /** Juste après l'inscription : le code d'ouverture se saisit tout seul, puis le compte s'affiche. */
+    void activationAutomatique() {
+        animation = true;
         root.removeAllViews();
-        // Compte opérationnel (la vidéo se fait ensuite, depuis la liste ou les paramètres)
+        root.addView(U.header(this));
+        LinearLayout k = U.carte(this, root, "ACTIVATION");
+        k.addView(U.tv(this, "Ouverture automatique de ton compte…", 14, false));
+        OtpView auto = new OtpView(this, 6, null);
+        auto.saisie.setEnabled(false);
+        k.addView(auto, new LinearLayout.LayoutParams(-1, -2));
+        String code = String.format(java.util.Locale.US, "%06d", new java.util.Random().nextInt(1000000));
+        for (int i = 1; i <= 6; i++) {
+            String debut = code.substring(0, i);
+            auto.postDelayed(() -> auto.set(debut), 350L * i);
+        }
+        auto.postDelayed(() -> { animation = false; root.removeAllViews(); charger(); }, 2800);
+    }
+
+    void ecran(JSONObject m) {
+        String s = m.optString("statut");
+        boolean videoOk = m.optBoolean("video_ok");
+        root.removeAllViews();
         if (s.equals("actif") || s.equals("attente_video") || s.equals("attente_validation")) {
             startActivity(new Intent(this, ListeActivity.class));
             finish();
             return;
         }
         root.addView(U.header(this));
-        root.addView(U.tv(this, "Bienvenue 💞", 22, true));
+        root.addView(U.tv(this, "Bienvenue " + m.optString("prenom") + " 💞", 22, true));
         rafr = U.connexion(this, "Actualiser");
         rafr.setOnClickListener(v -> { rafr.start("Actualisation"); charger(); });
         if (s.equals("demande_code") || s.equals("code_envoye")) {
-            // Compte créé et ouvert : l'administrateur valide puis envoie le code par WhatsApp
-            LinearLayout k = U.carte(this, root, "ACTIVATION");
-            TextView d = U.tv(this, "Ton compte est créé ✅\nL'administrateur va le valider puis t'envoyer un code à 6 chiffres sur ton WhatsApp.\nSaisis ce code ici pour que ton compte soit opérationnel.", 14, false);
-            d.setGravity(android.view.Gravity.CENTER);
-            d.setPadding(0, U.dp(this, 10), 0, U.dp(this, 14));
-            k.addView(d);
-            U.PBtn ok = U.valider(this, "Valider le code");
-            otp = new OtpView(this, 6, () -> { if (!ok.busy) ok.performClick(); });
-            k.addView(otp, new LinearLayout.LayoutParams(-1, -2));
-            ok.setOnClickListener(v -> valider(otp.code().trim(), ok));
-            LinearLayout actions = new LinearLayout(this);
-            actions.setGravity(android.view.Gravity.CENTER);
-            actions.setPadding(0, U.dp(this, 14), 0, 0);
-            Button coller = U.btn(this, "📋 Coller le code");
-            coller.setTextSize(12);
-            coller.setOnClickListener(v -> { if (!otp.coller(this, true)) U.erreur(this, "Aucun code à 6 chiffres copié. Copie le code depuis le message WhatsApp."); });
-            actions.addView(coller, new LinearLayout.LayoutParams(0, -2, 1));
-            k.addView(actions, new LinearLayout.LayoutParams(-1, -2));
-            U.add(k, ok);
-            // La vidéo ne dépend pas du code : on peut la faire dès maintenant
-            root.addView(U.tv(this, "\nTu peux enregistrer ta vidéo dès maintenant, sans attendre le code." + (videoOk ? "\n✔ Ta vidéo est déjà envoyée." : ""), 14, false));
-            U.PBtn vb = U.inscription(this, videoOk ? "🎥 Refaire ma vidéo" : "🎥 Enregistrer ma vidéo");
-            vb.setOnClickListener(v -> startActivity(new Intent(this, VideoActivity.class)));
-            U.add(root, vb);
+            fiche(m);
+            U.PBtn voir = U.btn(this, "👀 Voir les profils (sans photos)");
+            voir.setOnClickListener(v -> startActivity(new Intent(this, ListeActivity.class).putExtra("limite", true)));
+            U.add(root, voir);
+            if (!videoOk && !s.equals("code_envoye")) {
+                LinearLayout k = U.carte(this, root, "VIDÉO OBLIGATOIRE");
+                k.addView(U.tv(this, "Pour être confirmé et voir les profils, envoie ta vidéo de 20 secondes filmée en direct.", 14, false));
+                U.PBtn vb = U.inscription(this, "🎥 Enregistrer ma vidéo");
+                vb.setOnClickListener(v -> startActivity(new Intent(this, VideoActivity.class)));
+                U.add(k, vb);
+            } else {
+                LinearLayout k = U.carte(this, root, "CONFIRMATION");
+                TextView d = U.tv(this, "✔ Vidéo envoyée.\nL'administrateur vérifie ton compte puis t'envoie un code de confirmation sur WhatsApp. Saisis-le ici.", 14, false);
+                d.setGravity(android.view.Gravity.CENTER);
+                d.setPadding(0, U.dp(this, 10), 0, U.dp(this, 14));
+                k.addView(d);
+                U.PBtn ok = U.valider(this, "Confirmer mon compte");
+                otp = new OtpView(this, 6, () -> { if (!ok.busy) ok.performClick(); });
+                k.addView(otp, new LinearLayout.LayoutParams(-1, -2));
+                ok.setOnClickListener(v -> valider(otp.code().trim(), ok));
+                Button coller = U.btn(this, "📋 Coller le code");
+                coller.setTextSize(12);
+                coller.setOnClickListener(v -> { if (!otp.coller(this, true)) U.erreur(this, "Aucun code à 6 chiffres copié. Copie le code depuis le message WhatsApp."); });
+                U.add(k, coller);
+                U.add(k, ok);
+                otp.post(() -> otp.coller(this, false));
+            }
             U.add(root, U.retour(this, "← Retour (changer de compte)", () -> {
                 U.setId(this, null);
                 startActivity(new Intent(this, InscriptionActivity.class));
                 finish();
             }));
-            otp.post(() -> otp.coller(this, false)); // code déjà copié depuis WhatsApp : saisie automatique
         } else {
             root.addView(U.tv(this, "\nTon compte a été refusé par l'administrateur.", 16, false));
         }
@@ -109,6 +139,32 @@ public class MainActivity extends Activity {
         bar.addView(prm, new LinearLayout.LayoutParams(0, -2, 1));
         bar.addView(out, new LinearLayout.LayoutParams(0, -2, 1));
         root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** Récapitulatif des renseignements donnés à l'inscription. */
+    void fiche(JSONObject m) {
+        LinearLayout k = U.carte(this, root, "MON COMPTE");
+        android.graphics.Bitmap bm = U.b64(m.optString("photo_url"));
+        if (bm != null) {
+            ImageView iv = new ImageView(this);
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            U.rond(iv);
+            iv.setImageBitmap(bm);
+            k.addView(iv, new LinearLayout.LayoutParams(U.dp(this, 110), U.dp(this, 110)));
+        }
+        String type = m.optString("type_relation");
+        String texte = m.optString("prenom") + ", " + m.optInt("age") + " ans · " + m.optInt("taille_cm") + " cm"
+                + "\n" + m.optString("profession") + " · " + m.optString("pays")
+                + "\n" + (m.optString("sexe").equals("homme") ? "Homme" : "Femme")
+                + " cherchant " + (m.optString("cherche").equals("homme") ? "un homme" : "une femme")
+                + "\n" + (type.equals("deuxieme_epouse") ? "Deuxième épouse (polygamie)"
+                : type.equals("sans_engagement") ? "Relation sans engagement" : "Relation sérieuse")
+                + " · " + (m.optBoolean("tous_pays") ? "tous les pays" : "mon pays seulement")
+                + "\n« " + m.optString("description") + " »";
+        TextView t = U.tv(this, texte, 14, false);
+        t.setGravity(android.view.Gravity.CENTER);
+        t.setPadding(0, U.dp(this, 10), 0, 0);
+        k.addView(t);
     }
 
     void valider(String code, U.PBtn ok) {

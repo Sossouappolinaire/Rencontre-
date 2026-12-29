@@ -22,8 +22,20 @@ import java.util.*;
 
 public class U {
     static int dp(Context c, int v) { return (int) (v * c.getResources().getDisplayMetrics().density); }
-    static String id(Context c) { return c.getSharedPreferences("s", 0).getString("id", null); }
-    static void setId(Context c, String v) { c.getSharedPreferences("s", 0).edit().putString("id", v).apply(); }
+    /** Membre connecté ; null s'il n'a pas de jeton (ancienne version : il doit se reconnecter). */
+    static String id(Context c) {
+        Api.jeton = c.getSharedPreferences("s", 0).getString("jeton", null);
+        return Api.jeton == null ? null : c.getSharedPreferences("s", 0).getString("id", null);
+    }
+    static void setId(Context c, String v) {
+        android.content.SharedPreferences.Editor e = c.getSharedPreferences("s", 0).edit().putString("id", v);
+        if (v == null) { e.remove("jeton"); Api.jeton = null; }
+        e.apply();
+    }
+    static void setJeton(Context c, String j) {
+        Api.jeton = j;
+        c.getSharedPreferences("s", 0).edit().putString("jeton", j).apply();
+    }
 
     /** Déconnexion : efface la session, le PIN et le statut en ligne. */
     static void deconnecter(Activity a) {
@@ -351,6 +363,69 @@ public class U {
     static String drapeau(String code) {
         return new String(Character.toChars(0x1F1E6 + code.charAt(0) - 'A'))
                 + new String(Character.toChars(0x1F1E6 + code.charAt(1) - 'A'));
+    }
+
+    // ---------- Style « tableau de bord » : bandeau, tuiles, cartes, barre du bas ----------
+    static LinearLayout bandeau(Context c, String titre, String sous) {
+        LinearLayout h = new LinearLayout(c);
+        h.setOrientation(LinearLayout.VERTICAL);
+        h.setBackground(degrade(0xFF6D28D9, 0xFFE8335F, dp(c, 24)));
+        h.setPadding(dp(c, 18), dp(c, 16), dp(c, 18), dp(c, 14));
+        TextView t = tv(c, titre, 22, true);
+        t.setTextColor(Color.WHITE);
+        h.addView(t);
+        TextView s = tv(c, sous, 13, false);
+        s.setTextColor(0xFFFFE4EC);
+        h.addView(s);
+        return h;
+    }
+
+    /** Fond blanc arrondi, avec effet au toucher. */
+    static void blanc(View v, int rayon) {
+        int r = dp(v.getContext(), rayon);
+        v.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33E8335F), fond(Color.WHITE, r), null));
+        v.setElevation(dp(v.getContext(), 3));
+    }
+
+    /** Rangée de tuiles « icône + libellé ». */
+    static LinearLayout tuiles(Context c, String[] icones, String[] noms, Runnable[] actions) {
+        LinearLayout r = new LinearLayout(c);
+        for (int i = 0; i < noms.length; i++) {
+            LinearLayout t = new LinearLayout(c);
+            t.setOrientation(LinearLayout.VERTICAL);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(dp(c, 2), dp(c, 10), dp(c, 2), dp(c, 10));
+            blanc(t, 16);
+            TextView ic = tv(c, icones[i], 22, false);
+            ic.setGravity(Gravity.CENTER);
+            t.addView(ic);
+            TextView n = tv(c, noms[i], 11, true);
+            n.setGravity(Gravity.CENTER);
+            n.setSingleLine(true);
+            t.addView(n);
+            Runnable a = actions[i];
+            t.setOnClickListener(v -> a.run());
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+            lp.setMargins(dp(c, 4), dp(c, 4), dp(c, 4), dp(c, 4));
+            r.addView(t, lp);
+        }
+        return r;
+    }
+
+    /** Élément de la barre de navigation du bas. */
+    static LinearLayout onglet(Context c, String icone, String nom, Runnable action) {
+        LinearLayout t = new LinearLayout(c);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(0, dp(c, 8), 0, dp(c, 8));
+        TextView ic = tv(c, icone, 20, false);
+        ic.setGravity(Gravity.CENTER);
+        t.addView(ic);
+        TextView n = tv(c, nom, 11, true);
+        n.setGravity(Gravity.CENTER);
+        t.addView(n);
+        t.setOnClickListener(v -> action.run());
+        return t;
     }
 
     /** Carte centrale arrondie ajoutée à parent ; retourne la carte pour y placer le contenu. */

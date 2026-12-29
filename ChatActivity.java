@@ -19,6 +19,7 @@ public class ChatActivity extends Activity {
     ScrollView sv;
     EditText in;
     TextView etat;
+    Button ok, no;
     String last = "";
     Handler h = new Handler(Looper.getMainLooper());
     Runnable poll;
@@ -42,7 +43,7 @@ public class ChatActivity extends Activity {
         t.setTextColor(Color.WHITE);
         top.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         if (!ro) {
-            Button ok = U.btn(this, "✔ D'accord"), no = U.btn(this, "✖ Rejeter");
+            ok = U.btn(this, "💘 Je veux de toi"); no = U.btn(this, "✖ Rejeter");
             ok.setTextSize(12); no.setTextSize(12);
             ok.setBackground(U.fond(0xFF25D366, U.dp(this, 20)));
             no.setBackground(U.fond(0xFFC0392B, U.dp(this, 20)));
@@ -55,6 +56,11 @@ public class ChatActivity extends Activity {
             top.addView(ok); top.addView(no);
         }
         root.addView(top);
+        if (!ro) {
+            TextView avis = U.tv(this, "ℹ L'administrateur peut lire cette discussion.", 11, false);
+            avis.setGravity(Gravity.CENTER);
+            root.addView(avis);
+        }
         etat = U.tv(this, "", 12, false);
         etat.setGravity(Gravity.CENTER);
         root.addView(etat);
@@ -122,7 +128,7 @@ public class ChatActivity extends Activity {
         String st = cv.getString("statut");
         boolean aA = cv.getBoolean("accord_a"), aB = cv.getBoolean("accord_b");
         if (!ro && st.equals("rejetee")) { U.toast(this, "Discussion fermée."); runOnUiThread(this::finish); actif = false; return; }
-        if (!ro && st.equals("accord")) { U.toast(this, "🎉 Vous êtes d'accord : un couple est formé !"); runOnUiThread(this::finish); actif = false; return; }
+        if (!ro && st.equals("accord")) { U.toast(this, "🎉 Couple confirmé ! Touche 💑 en haut pour voir le numéro WhatsApp."); runOnUiThread(this::finish); actif = false; return; }
         boolean iAmA = membreA.equals(me);
         String txt;
         if (ro) txt = nA + (aA ? " ✔" : " …") + "  ·  " + nB + (aB ? " ✔" : " …") + "  ·  " + st;
@@ -143,6 +149,14 @@ public class ChatActivity extends Activity {
                     Api.patch("/rest/v1/messages?id=eq." + o.getString("id"), "{\"photo_b64\":null}");
                 }
             }
+        }
+        if (st.equals("attente") && !ro) txt = "💞 Vous êtes d'accord. En attente de la confirmation de l'administrateur.";
+        if (!ro) {
+            boolean moiOui = iAmA ? aA : aB, lui = iAmA ? aB : aA;
+            runOnUiThread(() -> {
+                ok.setText(lui ? "✔ J'accepte" : "💘 Je veux de toi");
+                ok.setVisibility(moiOui || st.equals("attente") ? View.GONE : View.VISIBLE);
+            });
         }
         String sig = m.toString() + txt;
         if (!sig.equals(last)) {
@@ -201,7 +215,8 @@ public class ChatActivity extends Activity {
                 Api.post("/rest/v1/messages", o.toString());
                 try { charger(); } catch (Exception ignore) { } // le message est déjà envoyé
             } catch (Exception e) {
-                U.toast(this, "Message non envoyé.");
+                String err = String.valueOf(e.getMessage());
+                U.toast(this, err.contains("de téléphone") ? "Les numéros de téléphone sont interdits dans les messages." : "Message non envoyé.");
                 runOnUiThread(() -> { if (in.length() == 0) in.setText(t); });
             }
         });
