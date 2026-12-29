@@ -5,6 +5,8 @@ on:
 
 jobs:
   apk:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -54,3 +56,10 @@ jobs:
         with:
           name: rencontre-apk
           path: app/build/outputs/apk/debug/*.apk
+
+      - name: Publier le lien de téléchargement
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/*.apk Kouame-Rencontre.apk
+          gh release create "v${{ github.run_number }}" Kouame-Rencontre.apk --title "Version ${{ github.run_number }}" --notes "Kouame Rencontre" --latest
