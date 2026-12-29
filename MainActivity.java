@@ -83,7 +83,7 @@ public class MainActivity extends Activity {
             actions.setPadding(0, U.dp(this, 14), 0, 0);
             Button coller = U.btn(this, "📋 Coller le code");
             coller.setTextSize(12);
-            coller.setOnClickListener(v -> { if (!otp.coller(this, true)) U.erreur(this, "Aucun code à 6 chiffres copié. Copie le code depuis le message WhatsApp de l'administrateur."); });
+            coller.setOnClickListener(v -> { if (!otp.coller(this, true)) U.erreur(this, "Aucun code à 6 chiffres copié. Copie le code depuis le message WhatsApp."); });
             actions.addView(coller, new LinearLayout.LayoutParams(0, -2, 1));
             k.addView(actions, new LinearLayout.LayoutParams(-1, -2));
             U.add(k, ok);

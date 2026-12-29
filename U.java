@@ -51,7 +51,7 @@ public class U {
     static EditText et(Context c, String hint) {
         EditText e = new EditText(c);
         e.setHint(hint);
-        e.setHintTextColor(0x99E8C4CB);
+        e.setHintTextColor(0xFF9A7D87);
         e.setTextColor(TEXTE);
         champ(e);
         return e;
@@ -62,19 +62,18 @@ public class U {
         return g;
     }
     // ---------- Thème Kouamé rencontre (bordeaux, rose, or rosé) ----------
-    static final int TEXTE = 0xFFFFF1F3, MUTED = 0xFFE8C4CB, OR = 0xFFF2C6B8, ROSE = 0xFFE8335F;
+    static final int TEXTE = 0xFF241019, MUTED = 0xFF7A5A66, OR = 0xFFB0245C, ROSE = 0xFFE8335F;
     static final int FX_NONE = 0, FX_FILL = 1, FX_SHIMMER = 2, FX_PULSE = 3;
 
     static void fenetre(Activity a) {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF14040A, 0xFF3A0A16});
-        a.getWindow().setBackgroundDrawable(g);
-        a.getWindow().setStatusBarColor(0xFF14040A);
-        a.getWindow().setNavigationBarColor(0xFF3A0A16);
+        a.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFFFFF7F8));
+        a.getWindow().setStatusBarColor(0xFF6D28D9);
+        a.getWindow().setNavigationBarColor(Color.BLACK);
     }
 
     static void champ(View v) {
-        GradientDrawable g = fond(0x22FFFFFF, dp(v.getContext(), 14));
-        g.setStroke(dp(v.getContext(), 1), 0x55F2C6B8);
+        GradientDrawable g = fond(0xFFFFF2F5, dp(v.getContext(), 14));
+        g.setStroke(dp(v.getContext(), 1), 0x44E8335F);
         v.setBackground(g);
         int p = dp(v.getContext(), 12);
         v.setPadding(p, p, p, p);
@@ -83,45 +82,40 @@ public class U {
     static void rond(View v) {
         GradientDrawable o = new GradientDrawable();
         o.setShape(GradientDrawable.OVAL);
-        o.setColor(0x33FFFFFF);
+        o.setColor(0xFFFFE3EB);
         o.setStroke(dp(v.getContext(), 2), OR);
         v.setBackground(o);
         v.setClipToOutline(true);
     }
 
     /** En-tête façon logo : « Lyly » en script rose doré, DATING espacé, cœur. */
+    /** En-tête : bandeau violet-rose terminé par une vague. */
     static View header(Context c) {
-        LinearLayout h = new LinearLayout(c);
+        LinearLayout h = new LinearLayout(c) {
+            final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            final Path v = new Path();
+            @Override protected void onDraw(Canvas cv) {
+                float w = getWidth(), ht = getHeight(), d = dp(getContext(), 34);
+                p.setShader(new LinearGradient(0, 0, w, ht, 0xFF6D28D9, 0xFFE8335F, Shader.TileMode.CLAMP));
+                v.reset();
+                v.moveTo(0, 0); v.lineTo(w, 0); v.lineTo(w, ht - d);
+                v.cubicTo(w * .7f, ht + d * .4f, w * .35f, ht - d * 1.6f, 0, ht - d * .3f);
+                v.close();
+                cv.drawPath(v, p);
+            }
+        };
+        h.setWillNotDraw(false);
         h.setOrientation(LinearLayout.VERTICAL);
         h.setGravity(Gravity.CENTER_HORIZONTAL);
-        h.setPadding(0, dp(c, 8), 0, dp(c, 12));
-        TextView ly = new TextView(c);
-        ly.setText("Kouamé");
-        ly.setTextSize(52);
-        ly.setGravity(Gravity.CENTER);
-        ly.setTypeface(Typeface.create("cursive", Typeface.NORMAL));
-        ly.getPaint().setShader(new LinearGradient(0, 0, 0, dp(c, 78), 0xFFFFE6DC, 0xFFE57C93, Shader.TileMode.CLAMP));
-        ly.setShadowLayer(dp(c, 12), 0, 0, 0x99E8335F);
-        h.addView(ly);
-        TextView d = new TextView(c);
-        d.setText("RENCONTRE");
-        d.setTextSize(15);
-        d.setLetterSpacing(0.45f);
-        d.setGravity(Gravity.CENTER);
-        d.setTextColor(0xFFF2D4CC);
-        h.addView(d);
-        TextView hr = new TextView(c);
-        hr.setText("──────  ♥  ──────");
-        hr.setTextSize(12);
-        hr.setGravity(Gravity.CENTER);
-        hr.setTextColor(ROSE);
-        h.addView(hr);
-        TextView tag = new TextView(c);
-        tag.setText("Des rencontres vraies, près de chez toi");
-        tag.setTextSize(12);
-        tag.setGravity(Gravity.CENTER);
-        tag.setTextColor(MUTED);
-        h.addView(tag);
+        h.setPadding(dp(c, 16), dp(c, 24), dp(c, 16), dp(c, 52));
+        TextView n = tv(c, "Kouamé rencontre", 30, true);
+        n.setTextColor(Color.WHITE);
+        n.setGravity(Gravity.CENTER);
+        h.addView(n);
+        TextView t = tv(c, "Des rencontres vraies, près de chez toi", 14, false);
+        t.setTextColor(0xFFFFE4EC);
+        t.setGravity(Gravity.CENTER);
+        h.addView(t);
         return h;
     }
 
@@ -159,7 +153,7 @@ public class U {
             setMinHeight(dp(c, 50));
             GradientDrawable contenu;
             if (ghost) {
-                contenu = fond(0x1AFFFFFF, rad);
+                contenu = fond(0xFFFFF2F5, rad);
                 contenu.setStroke(dp(c, 1), OR);
             } else contenu = degrade(a, b, rad);
             setBackground(new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), contenu, fond(Color.WHITE, rad)));
@@ -262,9 +256,9 @@ public class U {
     }
 
     // Inscription : rose vif, barre de progression
-    static PBtn inscription(Context c, String t) { return new PBtn(c, t, 0xFFD81E5B, 0xFFFF5C8A, Color.WHITE, FX_FILL, false); }
+    static PBtn inscription(Context c, String t) { return new PBtn(c, t, 0xFF6D28D9, 0xFFE8335F, Color.WHITE, FX_FILL, false); }
     // Connexion : or rosé, reflet lumineux
-    static PBtn connexion(Context c, String t) { return new PBtn(c, t, 0xFFF3C9B8, 0xFFD98C7A, 0xFF3A0A16, FX_SHIMMER, false); }
+    static PBtn connexion(Context c, String t) { return new PBtn(c, t, 0xFF6D28D9, 0xFFE8335F, Color.WHITE, FX_SHIMMER, false); }
     // Validation : vert, barre de progression avec pourcentage
     static PBtn valider(Context c, String t) { return new PBtn(c, t, 0xFF16A34A, 0xFF22C55E, Color.WHITE, FX_FILL, false); }
     // Renvoyer / secondaire : prune, battement de cœur
@@ -364,8 +358,8 @@ public class U {
         LinearLayout k = new LinearLayout(c);
         k.setOrientation(LinearLayout.VERTICAL);
         k.setGravity(Gravity.CENTER_HORIZONTAL);
-        GradientDrawable g = fond(0x33000000, dp(c, 28));
-        g.setStroke(dp(c, 1), 0x44F2C6B8);
+        GradientDrawable g = fond(0xFFFFFFFF, dp(c, 28));
+        g.setStroke(dp(c, 1), 0x22E8335F);
         k.setBackground(g);
         k.setElevation(dp(c, 12));
         int p = dp(c, 20);

@@ -89,9 +89,9 @@ class OtpView extends FrameLayout {
         Context c = getContext();
         for (int i = 0; i < n; i++) {
             cases[i].setText(i < v.length() ? String.valueOf(v.charAt(i)) : "");
-            GradientDrawable g = U.fond(0x22FFFFFF, U.dp(c, 12));
+            GradientDrawable g = U.fond(0xFFFFF2F5, U.dp(c, 12));
             boolean actif = i == v.length();
-            g.setStroke(U.dp(c, actif ? 2 : 1), actif ? U.ROSE : 0x88F2C6B8);
+            g.setStroke(U.dp(c, actif ? 2 : 1), actif ? U.ROSE : 0x66E8335F);
             cases[i].setBackground(g);
         }
     }

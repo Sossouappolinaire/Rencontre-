@@ -103,7 +103,7 @@ public class ParametresActivity extends Activity {
         LinearLayout t = new LinearLayout(this);
         t.setOrientation(LinearLayout.VERTICAL);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(U.fond(0x1AFFFFFF, U.dp(this, 16)));
+        t.setBackground(U.fond(0xFFFFF2F5, U.dp(this, 16)));
         int p = U.dp(this, 8);
         t.setPadding(p, p * 2, p, p * 2);
         TextView l = U.tv(this, label, 12, true);
@@ -134,7 +134,7 @@ public class ParametresActivity extends Activity {
         top.setGravity(Gravity.CENTER_VERTICAL);
         TextView ico = U.tv(this, "📦", 34, false);
         ico.setGravity(Gravity.CENTER);
-        ico.setBackground(U.fond(0x1AFFFFFF, U.dp(this, 18)));
+        ico.setBackground(U.fond(0xFFFFF2F5, U.dp(this, 18)));
         top.addView(ico, new LinearLayout.LayoutParams(U.dp(this, 64), U.dp(this, 64)));
         LinearLayout tt = new LinearLayout(this);
         tt.setOrientation(LinearLayout.VERTICAL);
@@ -153,7 +153,7 @@ public class ParametresActivity extends Activity {
         }
         LinearLayout piste = new LinearLayout(this);
         piste.setWeightSum(1000);
-        piste.setBackground(U.fond(0x33FFFFFF, U.dp(this, 8)));
+        piste.setBackground(U.fond(0xFFFFE3EB, U.dp(this, 8)));
         barre = new View(this);
         barre.setBackground(U.degrade(0xFFD81E5B, 0xFFFF5C8A, U.dp(this, 8)));
         reste = new View(this);
@@ -297,7 +297,7 @@ public class ParametresActivity extends Activity {
     static class GradientDrawableHelper {
         static void carte(LinearLayout c, Context x) {
             android.graphics.drawable.GradientDrawable g = U.fond(0x33000000, U.dp(x, 24));
-            g.setStroke(U.dp(x, 1), 0x55F2C6B8);
+            g.setStroke(U.dp(x, 1), 0x44E8335F);
             c.setBackground(g);
             int p = U.dp(x, 16);
             c.setPadding(p, p, p, p);

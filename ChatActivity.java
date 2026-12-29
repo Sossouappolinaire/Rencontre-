@@ -31,10 +31,10 @@ public class ChatActivity extends Activity {
         me = ro ? null : U.id(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFF1E070D);
+        root.setBackgroundColor(0xFFFFFFFF);
 
         LinearLayout top = new LinearLayout(this);
-        top.setBackgroundColor(0xFF5A0F24);
+        top.setBackgroundColor(0xFFFFDCE6);
         top.setGravity(Gravity.CENTER_VERTICAL);
         int p = U.dp(this, 10);
         top.setPadding(p, p, p, p);
@@ -76,8 +76,8 @@ public class ChatActivity extends Activity {
             });
             in = new EditText(this);
             in.setHint("Message");
-            in.setBackground(U.fond(0x22FFFFFF, U.dp(this, 20)));
-            in.setHintTextColor(0x99E8C4CB);
+            in.setBackground(U.fond(0xFFFFF2F5, U.dp(this, 20)));
+            in.setHintTextColor(0xFF9A7D87);
             in.setTextColor(U.TEXTE);
             in.setPadding(p, p, p, p);
             Button se = U.btn(this, "➤");
@@ -162,7 +162,7 @@ public class ChatActivity extends Activity {
             w.setGravity(mine ? Gravity.END : Gravity.START);
             LinearLayout bub = new LinearLayout(this);
             bub.setOrientation(LinearLayout.VERTICAL);
-            bub.setBackground(U.fond(mine ? 0xFFB3123F : 0x33FFFFFF, U.dp(this, 14)));
+            bub.setBackground(U.fond(mine ? 0xFFB3123F : 0xFFFFE3EB, U.dp(this, 14)));
             int p = U.dp(this, 8);
             bub.setPadding(p, p, p, p);
             if (ro) bub.addView(U.tv(this, mine ? nA : nB, 12, true));
@@ -178,7 +178,7 @@ public class ChatActivity extends Activity {
             String tx = o.optString("texte");
             if (!tx.isEmpty()) bub.addView(U.tv(this, tx, 16, false));
             TextView hr = U.tv(this, U.heure(o.optString("cree_le")), 10, false);
-            hr.setTextColor(0xFFE8C4CB);
+            hr.setTextColor(0xFF7A5A66);
             bub.addView(hr);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
             if (mine) lp.setMargins(U.dp(this, 48), 0, 0, 0); else lp.setMargins(0, 0, U.dp(this, 48), 0);

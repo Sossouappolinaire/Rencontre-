@@ -8,7 +8,7 @@ import android.widget.*;
 import java.io.IOException;
 import org.json.*;
 
-/** Connexion à un compte existant : e-mail + mot de passe. Mot de passe oublié : code reçu par e-mail. */
+/** Connexion à un compte existant : e-mail + mot de passe. Mot de passe oublié : code reçu sur WhatsApp. */
 public class ConnexionActivity extends Activity {
     LinearLayout root;
     String email = "";
@@ -36,8 +36,8 @@ public class ConnexionActivity extends Activity {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
-        android.graphics.drawable.GradientDrawable g = U.fond(0x33000000, U.dp(this, 28));
-        g.setStroke(U.dp(this, 1), 0x44F2C6B8);
+        android.graphics.drawable.GradientDrawable g = U.fond(0xFFFFFFFF, U.dp(this, 28));
+        g.setStroke(U.dp(this, 1), 0x22E8335F);
         c.setBackground(g);
         c.setElevation(U.dp(this, 12));
         int p = U.dp(this, 20);
@@ -55,8 +55,8 @@ public class ConnexionActivity extends Activity {
 
     /** Champ en forme de pilule. */
     void pilule(EditText e) {
-        android.graphics.drawable.GradientDrawable g = U.fond(0x22FFFFFF, U.dp(this, 26));
-        g.setStroke(U.dp(this, 1), 0x66F2C6B8);
+        android.graphics.drawable.GradientDrawable g = U.fond(0xFFFFF2F5, U.dp(this, 26));
+        g.setStroke(U.dp(this, 1), 0x44E8335F);
         e.setBackground(g);
         int h = U.dp(this, 18), v = U.dp(this, 12);
         e.setPadding(h, v, h, v);
@@ -166,7 +166,7 @@ public class ConnexionActivity extends Activity {
         U.add(root, U.retour(this));
     }
 
-    // ---------- Mot de passe oublié : code reçu par e-mail ----------
+    // ---------- Mot de passe oublié : code reçu sur WhatsApp ----------
 
     void envoyerCode(TextView lien) {
         lien.setEnabled(false);
@@ -181,7 +181,7 @@ public class ConnexionActivity extends Activity {
 
     void etapeCode() {
         LinearLayout k = carte("CODE REÇU");
-        TextView d = U.tv(this, "Si un compte existe pour " + email + ", un code vient d'être envoyé (regarde aussi les spams).", 13, false);
+        TextView d = U.tv(this, "Si un compte existe pour " + email + ", un code vient d'être envoyé sur son numéro WhatsApp.", 13, false);
         d.setGravity(Gravity.CENTER);
         d.setPadding(0, U.dp(this, 10), 0, U.dp(this, 14));
         k.addView(d);
@@ -198,7 +198,7 @@ public class ConnexionActivity extends Activity {
         ac.addView(coller, new LinearLayout.LayoutParams(0, -2, 1));
         k.addView(ac, new LinearLayout.LayoutParams(-1, -2));
         k.addView(CodeRecu.activation(this), new LinearLayout.LayoutParams(-1, -2));
-        otp.post(() -> otp.coller(this, false)); // code déjà copié depuis l'e-mail
+        otp.post(() -> otp.coller(this, false)); // code déjà copié depuis WhatsApp
 
         TextView renv = lien("Tu n'as pas reçu le code ? <u>Renvoyer</u>");
         renv.setOnClickListener(v -> envoyerCode(renv));

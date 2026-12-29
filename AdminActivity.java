@@ -93,7 +93,7 @@ public class AdminActivity extends Activity {
     View carte(Bitmap photo, String titre, String sous, String[] noms, Runnable[] actions) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(U.fond(0x22FFFFFF, U.dp(this, 14)));
+        c.setBackground(U.fond(0xFFFFF2F5, U.dp(this, 14)));
         int p = U.dp(this, 10);
         c.setPadding(p, p, p, p);
         LinearLayout h = new LinearLayout(this);
@@ -231,32 +231,15 @@ public class AdminActivity extends Activity {
         return Uri.fromFile(f);
     }
 
-    /** Génère le code côté serveur puis ouvre WhatsApp sur le numéro du membre avec le message prêt à envoyer. */
+    /** Génère le code côté serveur puis l'envoie sur le WhatsApp du membre. */
     void envoyerCode(String id) {
         Api.bg(() -> {
             try {
-                String r = Api.call("POST", "/rest/v1/rpc/admin_valider_code", creds().put("p_id", id).toString(), null).trim();
-                if (r.isEmpty() || r.equals("null")) {
-                    U.erreur(this, "Action refusée : compte déjà traité ou accès administrateur refusé.");
-                    validations();
-                    return;
-                }
-                JSONObject o = new JSONObject(r);
-                String code = o.optString("code"), prenom = o.optString("prenom");
-                String num = o.optString("whatsapp").replaceAll("[^0-9]", "");
+                JSONObject q = new JSONObject().put("action", "activation").put("id", id)
+                        .put("aid", getIntent().getStringExtra("aid")).put("amdp", getIntent().getStringExtra("amdp"));
+                JSONObject r = new JSONObject(Api.call("POST", "/functions/v1/envoyer-connexion", q.toString(), null));
                 validations();
-                if (num.isEmpty()) {
-                    U.erreur(this, "Numéro WhatsApp introuvable pour ce membre. Code à lui transmettre : " + code);
-                    return;
-                }
-                String msg = "Bonjour " + prenom + " 💞, ton compte Kouamé rencontre est validé ✅.\n"
-                        + "Ton code d'activation : " + code + "\n"
-                        + "Ouvre l'application et saisis ce code pour que ton compte soit opérationnel.";
-                Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(msg));
-                runOnUiThread(() -> {
-                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); }
-                    catch (Exception e) { U.erreur(this, "WhatsApp indisponible sur ce téléphone. Code à transmettre à " + prenom + " : " + code); }
-                });
+                U.dialogue(this, "Code envoyé ✅", "Le code d'activation a été envoyé sur WhatsApp au " + r.optString("whatsapp"));
             } catch (Exception e) { U.erreur(this, "Erreur : " + U.msg(e, "réseau.")); }
         });
     }
