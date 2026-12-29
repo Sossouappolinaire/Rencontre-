@@ -201,23 +201,19 @@ public class AdminActivity extends Activity {
         U.toast(this, "Téléchargement de la vidéo…");
         Api.bg(() -> {
             Uri local;
+            String url;
             try {
                 String fichier = nom.replaceAll("[^A-Za-z0-9]+", "_") + "_" + System.currentTimeMillis() + ".mp4";
-                String url = new org.json.JSONTokener(Api.call("POST", "/rest/v1/rpc/admin_video_url", creds().put("p_id", id).toString(), null)).nextValue().toString();
+                url = new org.json.JSONTokener(Api.call("POST", "/rest/v1/rpc/admin_video_url", creds().put("p_id", id).toString(), null)).nextValue().toString();
                 local = sauvegarder(url, fichier);
             } catch (Exception e) {
                 U.erreur(this, "La vidéo n'a pas pu être enregistrée sur ton téléphone (elle reste sur le serveur) :\n" + U.msg(e, "erreur inconnue."));
                 return;
             }
-            String avert = null;
-            try {
-                Api.call("POST", "/rest/v1/rpc/admin_video_recue", creds().put("p_id", id).toString(), null);
-            } catch (Exception e) { avert = U.msg(e, "erreur inconnue."); }
-            final String av = avert;
-            validations();
+            final String lien = url;
             runOnUiThread(() -> startActivity(new Intent(this, LecteurActivity.class)
-                    .putExtra("uri", local.toString()).putExtra("titre", nom)));
-            if (av != null) U.erreur(this, "La vidéo est enregistrée sur ton téléphone, mais n'a pas pu être marquée comme reçue :\n" + av);
+                    .putExtra("uri", local.toString()).putExtra("titre", nom).putExtra("url", lien)
+                    .putExtra("id", id).putExtra("aid", admId).putExtra("amdp", admMdp)));
         });
     }
 
@@ -455,8 +451,34 @@ public class AdminActivity extends Activity {
     }
 
     // ---------- Clé API d'envoi (Norasend) ----------
+    /** Code d'accès de l'IA qui répond pour les comptes de test (enregistré côté serveur). */
+    void codeIa() {
+        zone.addView(U.tv(this, "\nCode IA des comptes de test", 16, true));
+        EditText code = U.et(this, "Coller le code d'accès");
+        code.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        U.add(zone, code);
+        U.PBtn ok = U.valider(this, "Enregistrer le code IA");
+        U.add(zone, ok);
+        ok.setOnClickListener(v -> {
+            String c = code.getText().toString().trim();
+            if (c.length() < 4) { U.erreur(this, "Colle le code complet."); return; }
+            ok.start("Enregistrement");
+            Api.bg(() -> {
+                try {
+                    String r = Api.call("POST", "/rest/v1/rpc/admin_definir_code_ia", creds().put("p_code", c).toString(), null);
+                    if (r.trim().equals("true")) runOnUiThread(() -> { code.setText(""); ok.succes(null); });
+                    else { U.erreur(this, "Code refusé."); runOnUiThread(ok::stop); }
+                } catch (Exception e) {
+                    U.erreur(this, "Erreur : " + U.msg(e, "réseau."));
+                    runOnUiThread(ok::stop);
+                }
+            });
+        });
+    }
+
     void cleApi() {
         zone.removeAllViews();
+        codeIa();
         zone.addView(U.tv(this, "\nClé API Norasend", 16, true));
         TextView actuelle = U.tv(this, "Chargement…", 14, false);
         zone.addView(actuelle);

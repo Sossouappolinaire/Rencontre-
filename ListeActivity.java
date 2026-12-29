@@ -186,10 +186,17 @@ public class ListeActivity extends Activity {
                     p.setTag("");
                     list.addView(p);
                 }
-                list.addView(ligne("Membre", o.optString("photo_url"), o.optBoolean("en_ligne"), "", () -> { if (limite) bloque(); else ouvrir(o.optString("id"), "Membre"); }));
+                String qui = nomComplet(o);
+                list.addView(ligne(qui, o.optString("photo_url"), o.optBoolean("en_ligne"), "", () -> { if (limite) bloque(); else ouvrir(o.optString("id"), qui); }));
             }
             filtrer();
         });
+    }
+
+    /** « Prénom Nom » ; les comptes non confirmés ne reçoivent aucun nom. */
+    String nomComplet(JSONObject o) {
+        String n = (o.optString("prenom") + " " + o.optString("nom")).trim();
+        return n.isEmpty() ? "Membre" : n;
     }
 
     void discussions() throws Exception {
@@ -200,7 +207,8 @@ public class ListeActivity extends Activity {
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.optJSONObject(i);
                 String cid = o.optString("id");
-                list.addView(ligne("Membre", o.optString("photo_url"), false, "", () -> chat(cid, "Membre")));
+                String qui = nomComplet(o);
+                list.addView(ligne(qui, o.optString("photo_url"), false, "", () -> chat(cid, qui)));
             }
             filtrer();
         });
