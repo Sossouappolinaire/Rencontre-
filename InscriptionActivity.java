@@ -177,7 +177,7 @@ public class InscriptionActivity extends Activity {
         ok.start("Inscription");
         Api.bg(() -> {
             try {
-                new JSONArray(Api.post("/rest/v1/membres?select=id", o.toString()));
+                Api.call("POST", "/rest/v1/membres", o.toString(), "return=minimal");
                 final String mail = o.optString("email");
                 // Connexion automatique ; en cas d'échec, l'écran de connexion prend le relais
                 String sid = null, jeton = null;

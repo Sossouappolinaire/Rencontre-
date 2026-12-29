@@ -163,27 +163,11 @@ public class ListeActivity extends Activity {
             });
             return;
         }
-        boolean partout = moi.optBoolean("tous_pays");
-        String monPays = moi.getString("pays_code"), type = moi.optString("type_relation", "serieuse");
-        java.util.HashSet<String> enLigne = new java.util.HashSet<>();
-        try {
-            JSONArray on = new JSONArray(Api.get("/rest/v1/presence_publique?en_ligne=eq.true&select=id"
-                    + (partout ? "" : "&pays_code=eq." + monPays)));
-            for (int i = 0; i < on.length(); i++) enLigne.add(on.getJSONObject(i).optString("id"));
-        } catch (Exception ignore) { }
-        // Compatibilité dans les deux sens : sexe recherché, type de relation et choix du pays
-        JSONArray a = new JSONArray(Api.get("/rest/v1/membres?sexe=eq." + moi.getString("cherche")
-                + "&cherche=eq." + moi.getString("sexe") + "&type_relation=eq." + type
-                + (partout ? "&or=(pays_code.eq." + monPays + ",tous_pays.is.true)" : "&pays_code=eq." + monPays)
-                + "&statut=eq.actif&en_couple=eq.false&id=neq." + me
-                + "&select=id,prenom,age,taille_cm,profession,description,pays,pays_code&order=pays.asc,cree_le.desc"));
-        // Mon pays en premier, puis les autres par ordre alphabétique
+        String type = moi.optString("type_relation", "serieuse"), monPays = moi.getString("pays_code");
+        // Le serveur choisit les profils et n'envoie les photos qu'aux comptes confirmés
+        JSONArray a = new JSONArray(Api.call("POST", "/rest/v1/rpc/profils", "{}", null));
         java.util.ArrayList<JSONObject> profils = new java.util.ArrayList<>();
-        for (int i = 0; i < a.length(); i++) if (a.getJSONObject(i).optString("pays_code").equals(monPays)) profils.add(a.getJSONObject(i));
-        for (int i = 0; i < a.length(); i++) if (!a.getJSONObject(i).optString("pays_code").equals(monPays)) profils.add(a.getJSONObject(i));
-        java.util.List<String> ids = new java.util.ArrayList<>();
-        for (JSONObject o : profils) ids.add(o.optString("id"));
-        JSONObject ph = limite ? new JSONObject() : photos(ids);
+        for (int i = 0; i < a.length(); i++) profils.add(a.getJSONObject(i));
         String titre = (moi.getString("cherche").equals("homme") ? "Hommes" : "Femmes")
                 + (moi.getString("sexe").equals("homme") ? " qui cherchent un homme" : " qui cherchent une femme")
                 + "\n" + (type.equals("deuxieme_epouse") ? "Deuxième épouse (polygamie)"
@@ -202,30 +186,21 @@ public class ListeActivity extends Activity {
                     p.setTag("");
                     list.addView(p);
                 }
-                list.addView(ligne(o.optString("prenom"), ph.optString(o.optString("id")), enLigne.contains(o.optString("id")), apercu(o), () -> { if (limite) bloque(); else ouvrir(o.optString("id"), o.optString("prenom")); }));
+                list.addView(ligne("Membre", o.optString("photo_url"), o.optBoolean("en_ligne"), "", () -> { if (limite) bloque(); else ouvrir(o.optString("id"), "Membre"); }));
             }
             filtrer();
         });
     }
 
     void discussions() throws Exception {
-        JSONArray a = new JSONArray(Api.get("/rest/v1/conversations?or=(membre_a.eq." + me + ",membre_b.eq." + me
-                + ")&statut=in.(ouverte,attente)&order=cree_le.desc&select=id,membre_a,membre_b,a:membres!membre_a(prenom),b:membres!membre_b(prenom)"));
-        java.util.List<String> ids = new java.util.ArrayList<>();
-        for (int i = 0; i < a.length(); i++) {
-            JSONObject o = a.getJSONObject(i);
-            ids.add(o.optString(o.optString("membre_a").equals(me) ? "membre_b" : "membre_a"));
-        }
-        JSONObject ph = photos(ids);
+        JSONArray a = new JSONArray(Api.call("POST", "/rest/v1/rpc/mes_discussions", "{}", null));
         runOnUiThread(() -> {
             list.removeAllViews();
             if (a.length() == 0) list.addView(U.tv(this, "\nAucune discussion ouverte.", 16, false));
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.optJSONObject(i);
-                JSONObject autre = o.optString("membre_a").equals(me) ? o.optJSONObject("b") : o.optJSONObject("a");
-                if (autre == null) continue;
-                String cid = o.optString("id"), nom = autre.optString("prenom");
-                list.addView(ligne(nom, ph.optString(o.optString(o.optString("membre_a").equals(me) ? "membre_b" : "membre_a")), false, "", () -> chat(cid, nom)));
+                String cid = o.optString("id");
+                list.addView(ligne("Membre", o.optString("photo_url"), false, "", () -> chat(cid, "Membre")));
             }
             filtrer();
         });

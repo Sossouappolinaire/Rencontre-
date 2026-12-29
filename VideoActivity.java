@@ -115,8 +115,13 @@ public class VideoActivity extends Activity {
                 int n;
                 while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
                 if (o.size() == 0) throw new IOException("La vidéo enregistrée est vide. Réessaie.");
-                Api.upload(id + ".mp4", o.toByteArray(), f -> runOnUiThread(() -> go.setProgress(f)));
-                String url = Config.URL + "/storage/v1/object/public/videos/" + id + ".mp4";
+                byte[] alea = new byte[16];
+                new java.security.SecureRandom().nextBytes(alea);
+                StringBuilder nom = new StringBuilder(id).append("-");
+                for (byte x : alea) nom.append(String.format("%02x", x & 255));
+                nom.append(".mp4");
+                Api.upload("videos", nom.toString(), o.toByteArray(), "video/mp4", false, f -> runOnUiThread(() -> go.setProgress(f)));
+                String url = Config.URL + "/storage/v1/object/public/videos/" + nom;
                 String r = Api.call("POST", "/rest/v1/rpc/soumettre_video_membre",
                         new JSONObject().put("p_id", id).put("p_url", url).toString(), null);
                 if (!r.trim().equals("true")) throw new IOException("Compte introuvable ou refusé : la vidéo n'a pas pu être enregistrée.");

@@ -122,9 +122,10 @@ public class ChatActivity extends Activity {
 
     synchronized void charger() throws Exception {
         JSONObject cv = new JSONArray(Api.get("/rest/v1/conversations?id=eq." + cid
-                + "&select=*,a:membres!membre_a(prenom),b:membres!membre_b(prenom)")).getJSONObject(0);
+                + (ro ? "&select=*,a:membres!membre_a(prenom),b:membres!membre_b(prenom)" : "&select=*"))).getJSONObject(0);
         membreA = cv.getString("membre_a");
-        String nA = cv.getJSONObject("a").optString("prenom"), nB = cv.getJSONObject("b").optString("prenom");
+        JSONObject pa = cv.optJSONObject("a"), pb = cv.optJSONObject("b");
+        String nA = pa == null ? "" : pa.optString("prenom"), nB = pb == null ? "" : pb.optString("prenom");
         String st = cv.getString("statut");
         boolean aA = cv.getBoolean("accord_a"), aB = cv.getBoolean("accord_b");
         if (!ro && st.equals("rejetee")) { U.toast(this, "Discussion fermée."); runOnUiThread(this::finish); actif = false; return; }

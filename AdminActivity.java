@@ -203,21 +203,21 @@ public class AdminActivity extends Activity {
             Uri local;
             try {
                 String fichier = nom.replaceAll("[^A-Za-z0-9]+", "_") + "_" + System.currentTimeMillis() + ".mp4";
-                local = sauvegarder(Config.URL + "/storage/v1/object/public/videos/" + id + ".mp4", fichier);
+                String url = new org.json.JSONTokener(Api.call("POST", "/rest/v1/rpc/admin_video_url", creds().put("p_id", id).toString(), null)).nextValue().toString();
+                local = sauvegarder(url, fichier);
             } catch (Exception e) {
                 U.erreur(this, "La vidéo n'a pas pu être enregistrée sur ton téléphone (elle reste sur le serveur) :\n" + U.msg(e, "erreur inconnue."));
                 return;
             }
             String avert = null;
             try {
-                Api.call("DELETE", "/storage/v1/object/videos/" + id + ".mp4", null, null);
                 Api.call("POST", "/rest/v1/rpc/admin_video_recue", creds().put("p_id", id).toString(), null);
             } catch (Exception e) { avert = U.msg(e, "erreur inconnue."); }
             final String av = avert;
             validations();
             runOnUiThread(() -> startActivity(new Intent(this, LecteurActivity.class)
                     .putExtra("uri", local.toString()).putExtra("titre", nom)));
-            if (av != null) U.erreur(this, "La vidéo est enregistrée sur ton téléphone, mais n'a pas pu être supprimée du serveur :\n" + av);
+            if (av != null) U.erreur(this, "La vidéo est enregistrée sur ton téléphone, mais n'a pas pu être marquée comme reçue :\n" + av);
         });
     }
 
