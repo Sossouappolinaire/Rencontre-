@@ -42,7 +42,15 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> ecran(s, vo));
             } catch (Exception e) {
                 U.erreur(this, "Erreur réseau : " + U.msg(e, "vérifie ta connexion puis réessaie."));
-                runOnUiThread(() -> { if (rafr != null) rafr.stop(); });
+                runOnUiThread(() -> {
+                    if (rafr != null) rafr.stop();
+                    if (root.getChildCount() == 0) { // premier chargement échoué : ne pas laisser un écran vide
+                        root.addView(U.header(this));
+                        U.PBtn re = U.pulse(this, "Réessayer");
+                        re.setOnClickListener(v -> { root.removeAllViews(); charger(); });
+                        U.add(root, re);
+                    }
+                });
             }
         });
     }

@@ -12,7 +12,9 @@ import java.io.*;
 
 public class ChatActivity extends Activity {
     String cid, me, membreA = "";
-    boolean ro, actif = true;
+    boolean ro;
+    volatile boolean actif = false;
+    int tour = 0; // évite deux boucles de rafraîchissement en parallèle
     LinearLayout box;
     ScrollView sv;
     EditText in;
@@ -45,7 +47,11 @@ public class ChatActivity extends Activity {
             ok.setBackground(U.fond(0xFF25D366, U.dp(this, 20)));
             no.setBackground(U.fond(0xFFC0392B, U.dp(this, 20)));
             ok.setOnClickListener(v -> decision(true));
-            no.setOnClickListener(v -> decision(false));
+            no.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
+                    .setTitle("Rejeter cette discussion ?")
+                    .setMessage("Elle sera fermée pour vous deux.")
+                    .setPositiveButton("Rejeter", (d, w) -> decision(false))
+                    .setNegativeButton("Annuler", null).show());
             top.addView(ok); top.addView(no);
         }
         root.addView(top);
@@ -82,21 +88,33 @@ public class ChatActivity extends Activity {
             root.addView(bar);
         }
         setContentView(root);
+    }
+
+    void lancer(int t) {
         poll = () -> {
-            if (!actif) return;
+            if (!actif || t != tour) return;
             Api.bg(() -> {
                 try { charger(); } catch (Exception e) { }
-                h.postDelayed(poll, 3000);
+                if (actif && t == tour) h.postDelayed(poll, 3000);
             });
         };
         h.post(poll);
     }
 
-    @Override protected void onResume() { super.onResume(); if (!ro) Presence.start(me); }
-    @Override protected void onPause() { super.onPause(); if (!ro) Presence.leave(); }
-    @Override protected void onDestroy() { super.onDestroy(); actif = false; h.removeCallbacks(poll); }
+    @Override protected void onResume() {
+        super.onResume();
+        if (!ro) Presence.start(me);
+        actif = true;
+        lancer(++tour);
+    }
+    @Override protected void onPause() {
+        super.onPause();
+        if (!ro) Presence.leave();
+        actif = false;
+        h.removeCallbacksAndMessages(null);
+    }
 
-    void charger() throws Exception {
+    synchronized void charger() throws Exception {
         JSONObject cv = new JSONArray(Api.get("/rest/v1/conversations?id=eq." + cid
                 + "&select=*,a:membres!membre_a(prenom),b:membres!membre_b(prenom)")).getJSONObject(0);
         membreA = cv.getString("membre_a");
@@ -181,12 +199,16 @@ public class ChatActivity extends Activity {
                 JSONObject o = new JSONObject();
                 o.put("conversation_id", cid); o.put("expediteur", me); o.put("texte", t);
                 Api.post("/rest/v1/messages", o.toString());
-                charger();
-            } catch (Exception e) { U.toast(this, "Message non envoyé."); }
+                try { charger(); } catch (Exception ignore) { } // le message est déjà envoyé
+            } catch (Exception e) {
+                U.toast(this, "Message non envoyé.");
+                runOnUiThread(() -> { if (in.length() == 0) in.setText(t); });
+            }
         });
     }
 
     void decision(boolean oui) {
+        if (membreA.isEmpty()) { U.toast(this, "Discussion en cours de chargement, réessaie."); return; }
         Api.bg(() -> {
             try {
                 String champ = membreA.equals(me) ? "accord_a" : "accord_b";

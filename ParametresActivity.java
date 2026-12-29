@@ -139,7 +139,7 @@ public class ParametresActivity extends Activity {
         LinearLayout tt = new LinearLayout(this);
         tt.setOrientation(LinearLayout.VERTICAL);
         tt.setPadding(U.dp(this, 12), 0, 0, 0);
-        tt.addView(U.tv(this, "Lyly Dating " + o.optString("version_name"), 18, true));
+        tt.addView(U.tv(this, "Kouamé rencontre " + o.optString("version_name"), 18, true));
         TextView sz = U.tv(this, taille > 0 ? fmt(taille) : "Nouvelle version disponible", 13, false);
         sz.setTextColor(U.MUTED);
         tt.addView(sz);
@@ -188,12 +188,12 @@ public class ParametresActivity extends Activity {
 
     void telecharger() {
         String url = maj.optString("apk_url");
-        String nom = "lyly-" + maj.optLong("version_code") + ".apk";
+        String nom = "kouame-" + maj.optLong("version_code") + ".apk";
         File f = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), nom);
         if (f.exists()) f.delete();
         try {
             DownloadManager.Request rq = new DownloadManager.Request(Uri.parse(url));
-            rq.setTitle("Lyly Dating " + maj.optString("version_name"));
+            rq.setTitle("Kouamé rencontre " + maj.optString("version_name"));
             rq.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
             rq.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, nom);
             dlId = dm.enqueue(rq);
@@ -281,7 +281,7 @@ public class ParametresActivity extends Activity {
     void installer() {
         try {
             if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-                U.toast(this, "Autorise Lyly Dating à installer des applications, puis reviens appuyer sur « Installer ».");
+                U.toast(this, "Autorise Kouamé rencontre à installer des applications, puis reviens appuyer sur « Installer ».");
                 startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
                 return;
             }

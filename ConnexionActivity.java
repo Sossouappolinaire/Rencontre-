@@ -102,7 +102,7 @@ public class ConnexionActivity extends Activity {
         d.setPadding(0, U.dp(this, 10), 0, U.dp(this, 6));
         k.addView(d);
         EditText em = U.et(this, "E-mail");
-        em.setInputType(android.text.InputType.TYPE_CLASS_TEXT);
+        em.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         em.setText(email);
         pilule(em);
         U.add(k, em);

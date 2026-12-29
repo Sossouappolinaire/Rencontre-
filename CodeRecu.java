@@ -13,7 +13,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.function.Consumer;
 
-/** Dernier code reçu par e-mail, détecté dans la notification Gmail de « Lyly Dating ». */
+/** Dernier code reçu par e-mail, détecté dans la notification Gmail de « Kouamé rencontre ». */
 final class CodeRecu {
     private static volatile String code;
     private static volatile long quand;
@@ -48,7 +48,7 @@ final class CodeRecu {
         l.setGravity(Gravity.CENTER_HORIZONTAL);
         l.setPadding(0, U.dp(a, 12), 0, 0);
         if (actif(a)) {
-            TextView t = U.tv(a, "✔ Détection automatique activée (e-mails « Lyly Dating » dans Gmail)", 12, false);
+            TextView t = U.tv(a, "✔ Détection automatique activée (e-mails « Kouamé rencontre » dans Gmail)", 12, false);
             t.setGravity(Gravity.CENTER);
             t.setTextColor(0xFF22C55E);
             l.addView(t);
@@ -58,10 +58,10 @@ final class CodeRecu {
         b.setTextSize(12);
         b.setOnClickListener(v -> new android.app.AlertDialog.Builder(a)
                 .setTitle("Détection automatique du code")
-                .setMessage("Lyly Dating lira uniquement la notification Gmail dont l'expéditeur est « Lyly Dating » pour en extraire ton code à 6 chiffres. "
+                .setMessage("Kouamé rencontre lira uniquement la notification Gmail dont l'expéditeur est « Kouamé rencontre » pour en extraire ton code à 6 chiffres. "
                         + "Les autres notifications sont ignorées et rien n'est enregistré.\n\n"
-                        + "Dans l'écran suivant, active « Lyly Dating ».\n\n"
-                        + "Si le réglage est grisé (Android 13 et plus) : Paramètres > Applications > Lyly Dating > menu ⋮ > « Autoriser les paramètres restreints », puis recommence.")
+                        + "Dans l'écran suivant, active « Kouamé rencontre ».\n\n"
+                        + "Si le réglage est grisé (Android 13 et plus) : Paramètres > Applications > Kouamé rencontre > menu ⋮ > « Autoriser les paramètres restreints », puis recommence.")
                 .setPositiveButton("Continuer", (d, w) -> {
                     try { a.startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
                     catch (Exception e) { U.toast(a, "Réglage indisponible sur ce téléphone."); }

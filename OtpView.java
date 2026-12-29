@@ -64,7 +64,7 @@ class OtpView extends FrameLayout {
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        // Code détecté dans la notification Gmail de « Lyly Dating » : remplissage puis validation automatiques
+        // Code détecté dans la notification Gmail de « Kouamé rencontre » : remplissage puis validation automatiques
         CodeRecu.abonne = c -> set(c);
         String deja = CodeRecu.prendre();
         if (deja != null) post(() -> set(deja));

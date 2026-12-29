@@ -6,12 +6,12 @@ import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
 /**
- * Lit uniquement les notifications de Gmail dont l'expéditeur est « Lyly Dating »
+ * Lit uniquement les notifications de Gmail dont l'expéditeur est « Kouamé rencontre »
  * et en extrait le code à 6 chiffres. Toute autre notification est ignorée sans être lue plus loin.
  */
 public class CodeNotifListener extends NotificationListenerService {
     private static final String[] GMAIL = {"com.google.android.gm", "com.google.android.gm.lite"};
-    private static final String EXPEDITEUR = "lyly dating";
+    private static final String EXPEDITEUR = "kouamé rencontre";
 
     @Override public void onNotificationPosted(StatusBarNotification sbn) {
         try {

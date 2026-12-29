@@ -46,6 +46,7 @@ public class InscriptionActivity extends Activity {
         nom = U.et(this, "Nom");
         prenom = U.et(this, "Prénom");
         email = U.et(this, "E-mail");
+        email.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         wa = U.et(this, "Numéro WhatsApp");
         wa.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
         mdp = U.et(this, "Mot de passe (8 caractères minimum)");
@@ -127,8 +128,8 @@ public class InscriptionActivity extends Activity {
     void envoyer(U.PBtn ok) {
         String[] p = L.get(pays.getSelectedItemPosition());
         if (photo == null || nom.getText().toString().trim().isEmpty() || prenom.getText().toString().trim().isEmpty()
-                || !email.getText().toString().contains("@") || wa.getText().toString().trim().isEmpty()) {
-            U.erreur(this, "Remplis tous les champs et ajoute ta photo.");
+                || !android.util.Patterns.EMAIL_ADDRESS.matcher(email.getText().toString().trim()).matches() || wa.getText().toString().trim().isEmpty()) {
+            U.erreur(this, "Remplis tous les champs avec un e-mail valide et ajoute ta photo.");
             return;
         }
         String num = Telephone.valider(this, wa.getText().toString(), p[0]);

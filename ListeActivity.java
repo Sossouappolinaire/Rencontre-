@@ -63,8 +63,14 @@ public class ListeActivity extends Activity {
         list.removeAllViews();
         Api.bg(() -> {
             try {
-                if (moi == null)
-                    moi = new JSONArray(Api.get("/rest/v1/membres?id=eq." + me + "&select=pays,pays_code,sexe,cherche,video_ok")).getJSONObject(0);
+                if (moi == null) {
+                    JSONArray profil = new JSONArray(Api.get("/rest/v1/membres?id=eq." + me + "&select=pays,pays_code,sexe,cherche,video_ok"));
+                    if (profil.length() == 0) { // compte supprimé : retour à l'aiguillage
+                        runOnUiThread(() -> { startActivity(new Intent(this, MainActivity.class)); finish(); });
+                        return;
+                    }
+                    moi = profil.getJSONObject(0);
+                }
                 int n = new JSONArray(Api.get("/rest/v1/couples_public?select=id")).length();
                 String t = "💑 " + n + " couple(s) formé(s)   " + U.drapeau(moi.getString("pays_code")) + " " + moi.getString("pays");
                 runOnUiThread(() -> couples.setText(t));
@@ -111,6 +117,7 @@ public class ListeActivity extends Activity {
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.optJSONObject(i);
                 JSONObject autre = o.optString("membre_a").equals(me) ? o.optJSONObject("b") : o.optJSONObject("a");
+                if (autre == null) continue;
                 String cid = o.optString("id"), nom = autre.optString("prenom");
                 list.addView(ligne(nom, autre.optString("photo_url"), false, "", () -> chat(cid, nom)));
             }

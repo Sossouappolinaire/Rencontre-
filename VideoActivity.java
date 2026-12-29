@@ -72,9 +72,9 @@ public class VideoActivity extends Activity {
         sortie = null;
         try {
             ContentValues cv = new ContentValues();
-            cv.put(MediaStore.Video.Media.DISPLAY_NAME, "lyly-" + System.currentTimeMillis() + ".mp4");
+            cv.put(MediaStore.Video.Media.DISPLAY_NAME, "kouame-" + System.currentTimeMillis() + ".mp4");
             cv.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
-            if (Build.VERSION.SDK_INT >= 29) cv.put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/LylyDating");
+            if (Build.VERSION.SDK_INT >= 29) cv.put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/KouameRencontre");
             sortie = getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, cv);
         } catch (Exception e) { sortie = null; }
         if (sortie != null) {

@@ -61,7 +61,7 @@ public class U {
         g.setColor(color); g.setCornerRadius(rad);
         return g;
     }
-    // ---------- Thème Lyly Dating (bordeaux, rose, or rosé) ----------
+    // ---------- Thème Kouamé rencontre (bordeaux, rose, or rosé) ----------
     static final int TEXTE = 0xFFFFF1F3, MUTED = 0xFFE8C4CB, OR = 0xFFF2C6B8, ROSE = 0xFFE8335F;
     static final int FX_NONE = 0, FX_FILL = 1, FX_SHIMMER = 2, FX_PULSE = 3;
 
@@ -96,15 +96,15 @@ public class U {
         h.setGravity(Gravity.CENTER_HORIZONTAL);
         h.setPadding(0, dp(c, 8), 0, dp(c, 12));
         TextView ly = new TextView(c);
-        ly.setText("Lyly");
-        ly.setTextSize(60);
+        ly.setText("Kouamé");
+        ly.setTextSize(52);
         ly.setGravity(Gravity.CENTER);
         ly.setTypeface(Typeface.create("cursive", Typeface.NORMAL));
         ly.getPaint().setShader(new LinearGradient(0, 0, 0, dp(c, 78), 0xFFFFE6DC, 0xFFE57C93, Shader.TileMode.CLAMP));
         ly.setShadowLayer(dp(c, 12), 0, 0, 0x99E8335F);
         h.addView(ly);
         TextView d = new TextView(c);
-        d.setText("DATING");
+        d.setText("RENCONTRE");
         d.setTextSize(15);
         d.setLetterSpacing(0.45f);
         d.setGravity(Gravity.CENTER);
@@ -327,6 +327,7 @@ public class U {
         o.inSampleSize = s;
         Bitmap b;
         try (InputStream i = c.getContentResolver().openInputStream(u)) { b = BitmapFactory.decodeStream(i, null, o); }
+        if (b == null) throw new IOException("Image illisible.");
         float f = (float) max / Math.max(b.getWidth(), b.getHeight());
         if (f < 1) b = Bitmap.createScaledBitmap(b, Math.round(b.getWidth() * f), Math.round(b.getHeight() * f), true);
         return b;

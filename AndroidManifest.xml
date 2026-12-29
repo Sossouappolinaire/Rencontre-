@@ -4,25 +4,25 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application
-        android:label="Lyly Dating"
+        android:label="Kouamé rencontre"
         android:theme="@android:style/Theme.Material.NoActionBar">
-        <activity android:name=".MainActivity" android:exported="true">
+        <activity android:name=".MainActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <activity android:name=".InscriptionActivity"/>
-        <activity android:name=".VideoActivity"/>
-        <activity android:name=".ListeActivity"/>
-        <activity android:name=".ChatActivity" android:windowSoftInputMode="adjustResize"/>
-        <activity android:name=".AdminActivity"/>
-        <activity android:name=".LockActivity"/>
-        <activity android:name=".ConnexionActivity"/>
-        <activity android:name=".ParametresActivity"/>
-        <activity android:name=".LecteurActivity"/>
+        <activity android:name=".InscriptionActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
+        <activity android:name=".VideoActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
+        <activity android:name=".ListeActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
+        <activity android:name=".ChatActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" android:windowSoftInputMode="adjustResize"/>
+        <activity android:name=".AdminActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
+        <activity android:name=".LockActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
+        <activity android:name=".ConnexionActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
+        <activity android:name=".ParametresActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
+        <activity android:name=".LecteurActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"/>
         <service android:name=".CodeNotifListener" android:exported="true"
-            android:label="Lyly Dating : code de confirmation"
+            android:label="Kouamé rencontre : code de confirmation"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService"/>

@@ -122,7 +122,7 @@ public class LockActivity extends Activity {
         if (Build.VERSION.SDK_INT < 28) return;
         try {
             android.hardware.biometrics.BiometricPrompt p = new android.hardware.biometrics.BiometricPrompt.Builder(this)
-                    .setTitle("Lyly Dating").setSubtitle("Confirme ton identité")
+                    .setTitle("Kouamé rencontre").setSubtitle("Confirme ton identité")
                     .setNegativeButton("Utiliser le PIN", getMainExecutor(), (d, w) -> { })
                     .build();
             p.authenticate(new CancellationSignal(), getMainExecutor(),

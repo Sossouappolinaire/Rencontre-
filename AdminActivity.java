@@ -70,8 +70,8 @@ public class AdminActivity extends Activity {
         U.add(root, U.retour(this));
         LinearLayout bar = new LinearLayout(this);
         Button b2 = U.btn(this, "Validations"), b3 = U.btn(this, "Discussions"),
-                b4 = U.btn(this, "En ligne"), b5 = U.btn(this, "Canal Telegram"), b6 = U.btn(this, "Membres"), b7 = U.btn(this, "Version");
-        for (Button x : new Button[]{b2, b6, b4, b3, b5, b7}) { x.setTextSize(12); bar.addView(x, new LinearLayout.LayoutParams(-2, -2)); }
+                b4 = U.btn(this, "En ligne"), b5 = U.btn(this, "Canal Telegram"), b6 = U.btn(this, "Membres"), b7 = U.btn(this, "Version"), b8 = U.btn(this, "Clé API");
+        for (Button x : new Button[]{b2, b6, b4, b3, b8, b5, b7}) { x.setTextSize(12); bar.addView(x, new LinearLayout.LayoutParams(-2, -2)); }
         HorizontalScrollView hs = new HorizontalScrollView(this);
         hs.addView(bar);
         root.addView(hs);
@@ -86,6 +86,7 @@ public class AdminActivity extends Activity {
         b5.setOnClickListener(v -> telegram());
         b6.setOnClickListener(v -> membres());
         b7.setOnClickListener(v -> version());
+        b8.setOnClickListener(v -> cleApi());
         validations();
     }
 
@@ -196,13 +197,13 @@ public class AdminActivity extends Activity {
         });
     }
 
-    /** Android 10+ : dossier Films/LylyDating (visible dans la galerie). Android 7 à 9 : dossier Films de l'application. */
+    /** Android 10+ : dossier Films/KouameRencontre (visible dans la galerie). Android 7 à 9 : dossier Films de l'application. */
     Uri sauvegarder(String url, String nom) throws Exception {
         if (Build.VERSION.SDK_INT >= 29) {
             ContentValues cv = new ContentValues();
             cv.put(MediaStore.Video.Media.DISPLAY_NAME, nom);
             cv.put(MediaStore.Video.Media.MIME_TYPE, "video/mp4");
-            cv.put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/LylyDating");
+            cv.put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/KouameRencontre");
             cv.put(MediaStore.Video.Media.IS_PENDING, 1);
             Uri u = getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, cv);
             if (u == null) throw new IOException("Stockage du téléphone indisponible.");
@@ -248,7 +249,7 @@ public class AdminActivity extends Activity {
                     U.erreur(this, "Numéro WhatsApp introuvable pour ce membre. Code à lui transmettre : " + code);
                     return;
                 }
-                String msg = "Bonjour " + prenom + " 💞, ton compte Lyly Dating est validé ✅.\n"
+                String msg = "Bonjour " + prenom + " 💞, ton compte Kouamé rencontre est validé ✅.\n"
                         + "Ton code d'activation : " + code + "\n"
                         + "Ouvre l'application et saisis ce code pour que ton compte soit opérationnel.";
                 Uri u = Uri.parse("https://wa.me/" + num + "?text=" + Uri.encode(msg));
@@ -280,7 +281,7 @@ public class AdminActivity extends Activity {
                 String r = Api.call("POST", "/rest/v1/rpc/admin_statut", creds().put("p_id", id).put("p_statut", s).toString(), null);
                 if (!r.trim().equals("true")) { U.erreur(this, "Action refusée (compte déjà traité ?)."); validations(); return; }
                 validations();
-                if (s.equals("actif")) whatsappMembre(id, "Bonjour %s 💞, ton compte Lyly Dating est confirmé et activé ✅. Tu peux maintenant découvrir les profils.");
+                if (s.equals("actif")) whatsappMembre(id, "Bonjour %s 💞, ton compte Kouamé rencontre est confirmé et activé ✅. Tu peux maintenant découvrir les profils.");
             } catch (Exception e) { U.erreur(this, "Erreur réseau. Vérifie ta connexion puis réessaie."); }
         });
     }
@@ -387,7 +388,7 @@ public class AdminActivity extends Activity {
                             acts.add(() -> envoyerCode(id));
                         }
                         noms.add("💬");
-                        acts.add(() -> Api.bg(() -> whatsappMembre(id, "Bonjour %s 👋, c'est l'équipe Lyly Dating.")));
+                        acts.add(() -> Api.bg(() -> whatsappMembre(id, "Bonjour %s 👋, c'est l'équipe Kouamé rencontre.")));
                         if (!st.equals("refuse")) {
                             noms.add("🚫 Rejeter");
                             acts.add(() -> new android.app.AlertDialog.Builder(this)
@@ -416,6 +417,52 @@ public class AdminActivity extends Activity {
             if (actionMembre(fonction, id)) U.toast(this, ok); else U.erreur(this, "Action impossible.");
         } catch (Exception e) { U.erreur(this, "Erreur réseau. Vérifie ta connexion puis réessaie."); }
         membres();
+    }
+
+    // ---------- Clé API d'envoi (Norasend) ----------
+    void cleApi() {
+        zone.removeAllViews();
+        zone.addView(U.tv(this, "\nClé API Norasend", 16, true));
+        TextView actuelle = U.tv(this, "Chargement…", 14, false);
+        zone.addView(actuelle);
+        EditText cle = U.et(this, "Coller la nouvelle clé (nrs_…)");
+        cle.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        U.add(zone, cle);
+        U.PBtn ok = U.valider(this, "Enregistrer la clé");
+        U.add(zone, ok);
+        etatCle(actuelle);
+        ok.setOnClickListener(v -> {
+            String c = cle.getText().toString().trim();
+            if (!c.startsWith("nrs_")) { U.erreur(this, "La clé Norasend commence par « nrs_ »."); return; }
+            ok.start("Enregistrement");
+            Api.bg(() -> {
+                try {
+                    String r = Api.call("POST", "/rest/v1/rpc/admin_definir_cle", creds().put("p_cle", c).toString(), null);
+                    if (!r.trim().equals("true")) {
+                        U.erreur(this, "Clé refusée : vérifie que tu l'as copiée en entier.");
+                        runOnUiThread(ok::stop);
+                        return;
+                    }
+                    runOnUiThread(() -> { cle.setText(""); ok.succes(null); });
+                    etatCle(actuelle);
+                } catch (Exception e) {
+                    U.erreur(this, "Erreur : " + U.msg(e, "réseau."));
+                    runOnUiThread(ok::stop);
+                }
+            });
+        });
+    }
+
+    void etatCle(TextView t) {
+        Api.bg(() -> {
+            try {
+                JSONObject r = new JSONObject(Api.call("POST", "/rest/v1/rpc/admin_etat_cle", creds().toString(), null));
+                String a = r.optString("apercu");
+                String txt = a.isEmpty() ? "Aucune clé enregistrée."
+                        : "Clé actuelle : " + a + "\nModifiée le " + U.heure(r.optString("maj_le")) + " (UTC)";
+                runOnUiThread(() -> t.setText(txt));
+            } catch (Exception e) { runOnUiThread(() -> t.setText("Impossible de lire l'état de la clé.")); }
+        });
     }
 
     // ---------- Canal Telegram ----------
@@ -578,7 +625,7 @@ public class AdminActivity extends Activity {
                 java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
                 StringBuilder sb = new StringBuilder();
                 for (byte x : md.digest(data)) sb.append(String.format("%02x", x));
-                String fichier = "lyly-" + vc + "-" + System.currentTimeMillis() + ".apk";
+                String fichier = "kouame-" + vc + "-" + System.currentTimeMillis() + ".apk";
                 Api.upload("apk", fichier, data, "application/vnd.android.package-archive", false,
                         f -> runOnUiThread(() -> pub.setProgress(f)));
                 JSONObject o = creds().put("p_code", vc).put("p_nom", vn)
@@ -599,14 +646,22 @@ public class AdminActivity extends Activity {
     @Override protected void onActivityResult(int rq, int rs, Intent d) {
         super.onActivityResult(rq, rs, d);
         if (rq == 7 && rs == RESULT_OK && d != null && d.getData() != null) {
-            try (java.io.InputStream in = getContentResolver().openInputStream(d.getData());
-                 java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
-                byte[] buf = new byte[65536];
-                int n;
-                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                apk = out.toByteArray();
-                if (apkNom != null) apkNom.setText("✔ " + (apk.length / 1048576.0) + " Mo prêts à publier");
-            } catch (Exception e) { U.erreur(this, "Fichier illisible."); }
+            apk = null;
+            if (apkNom != null) apkNom.setText("Lecture du fichier…");
+            final Uri choisi = d.getData();
+            Api.bg(() -> {
+                try (java.io.InputStream in = getContentResolver().openInputStream(choisi);
+                     java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    final byte[] lu = out.toByteArray();
+                    runOnUiThread(() -> {
+                        apk = lu;
+                        if (apkNom != null) apkNom.setText("✔ " + String.format(java.util.Locale.FRANCE, "%.1f", lu.length / 1048576.0) + " Mo prêts à publier");
+                    });
+                } catch (Exception e) { U.erreur(this, "Fichier illisible."); }
+            });
         }
     }
 }
