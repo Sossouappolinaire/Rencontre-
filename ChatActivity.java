@@ -161,7 +161,8 @@ public class ChatActivity extends Activity {
         String sig = m.toString() + txt;
         if (!sig.equals(last)) {
             last = sig;
-            runOnUiThread(() -> rendre(m, nA, nB, txt));
+            final String affiche = txt;
+            runOnUiThread(() -> rendre(m, nA, nB, affiche));
         }
     }
 
